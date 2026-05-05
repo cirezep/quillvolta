@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QuillVolta — Write & Review</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: #faf9f6; color: #1a1814; min-height: 100vh; }
+
+  /* NAV */
+  nav { display: flex; align-items: center; justify-content: space-between; padding: 14px 24px; background: #fff; border-bottom: 1px solid #e8e5de; }
+  .logo { font-family: 'Lora', serif; font-size: 1.2rem; }
+  .logo span { color: #1a7a5e; }
+  .tabs { display: flex; gap: 4px; background: #f2f0eb; border-radius: 8px; padding: 3px; }
+  .tab { padding: 6px 18px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: #8a8070; font-family: 'DM Sans', sans-serif; }
+  .tab.on { background: #fff; color: #1a1814; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .tokens { font-size: 12px; background: #e4f2ec; color: #1a7a5e; padding: 5px 12px; border-radius: 20px; font-weight: 500; border: 1px solid #5daa8a; }
+
+  /* SCREENS */
+  .screen { display: none; }
+  .screen.on { display: block; }
+
+  /* ── WRITE ── */
+  .write-wrap { display: grid; grid-template-columns: 190px 1fr 200px; min-height: calc(100vh - 57px); }
+
+  /* poem list */
+  .poem-list { border-right: 1px solid #e8e5de; padding: 1rem; background: #f2f0eb; }
+  .list-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: .8rem; }
+  .list-label { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #8a8070; font-weight: 500; }
+  .new-poem { font-size: 11px; color: #1a7a5e; background: none; border: none; cursor: pointer; font-weight: 500; font-family: 'DM Sans', sans-serif; }
+  .poem-item { padding: .55rem .7rem; border-radius: 7px; cursor: pointer; margin-bottom: 3px; border: 1px solid transparent; }
+  .poem-item:hover { background: #fff; }
+  .poem-item.on { background: #fff; border-color: #e8e5de; }
+  .pi-name { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 2px; }
+  .pi-meta { font-size: 10px; color: #8a8070; display: flex; align-items: center; gap: 4px; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .dot-draft { background: #8a8070; }
+  .dot-review { background: #c05c1a; }
+  .dot-done { background: #1a7a5e; }
+
+  /* editor */
+  .editor { padding: 2rem 2.5rem; display: flex; flex-direction: column; }
+  #title { font-family: 'Lora', serif; font-size: 1.5rem; border: none; background: transparent; width: 100%; outline: none; color: #1a1814; margin-bottom: .25rem; }
+  #title::placeholder { color: #e8e5de; }
+  .byline { font-size: 11px; color: #8a8070; padding-bottom: 1rem; border-bottom: 1px solid #e8e5de; margin-bottom: 1.2rem; }
+  #body { font-family: 'Lora', serif; font-size: 14px; line-height: 2.1; border: none; background: transparent; width: 100%; outline: none; resize: none; min-height: 340px; white-space: pre-wrap; color: #1a1814; }
+  #body::placeholder { color: #e8e5de; font-style: italic; }
+  .ed-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e8e5de; }
+  .ed-stats { font-size: 11px; color: #8a8070; }
+  .ed-btns { display: flex; gap: 8px; }
+  .btn { font-size: 12px; padding: 7px 16px; border-radius: 8px; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; transition: all .15s; }
+  .btn-ghost { background: transparent; border: 1px solid #e8e5de; color: #8a8070; }
+  .btn-ghost:hover { border-color: #1a1814; color: #1a1814; }
+  .btn-main { background: #1a7a5e; border: 1px solid #1a7a5e; color: #fff; }
+  .btn-main:hover { background: #155f4a; }
+  .btn-warn { background: #fdf0e6; border: 1px solid #e8a070; color: #c05c1a; }
+  .btn-warn:hover { background: #f5e0cc; }
+
+  /* tools */
+  .tools { border-left: 1px solid #e8e5de; padding: 1.1rem; background: #f2f0eb; display: flex; flex-direction: column; gap: 1.1rem; }
+  .tool-label { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #8a8070; font-weight: 500; margin-bottom: .6rem; }
+  .fmt-row { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .fmt-btn { font-size: 10px; padding: 5px; border-radius: 6px; border: 1px solid #e8e5de; background: #fff; color: #8a8070; cursor: pointer; text-align: center; font-family: 'DM Sans', sans-serif; transition: all .12s; }
+  .fmt-btn:hover { border-color: #5daa8a; color: #1a7a5e; }
+  .prompt { background: #fff; border: 1px solid #e8e5de; border-radius: 7px; padding: .65rem; cursor: pointer; margin-bottom: 5px; transition: border-color .15s; }
+  .prompt:hover { border-color: #5daa8a; }
+  .prompt-text { font-family: 'Lora', serif; font-size: 11px; line-height: 1.5; font-style: italic; margin-bottom: .25rem; }
+  .prompt-use { font-size: 10px; color: #1a7a5e; font-weight: 500; }
+  .stat-row { display: flex; justify-content: space-between; font-size: 11px; padding: 4px 0; border-bottom: 1px solid #e8e5de; }
+  .stat-row:last-child { border: none; }
+  .stat-k { color: #8a8070; }
+  .stat-v { font-weight: 500; }
+
+  /* ── REVIEW ── */
+  .review-wrap { display: grid; grid-template-columns: 1fr 280px; min-height: calc(100vh - 57px); }
+  .review-main { padding: 1.6rem 2rem; border-right: 1px solid #e8e5de; }
+  .review-side { padding: 1.3rem; background: #f2f0eb; }
+
+  .queue-hd { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.1rem; }
+  .queue-title { font-family: 'Lora', serif; font-size: 1.1rem; font-weight: 400; margin-bottom: .2rem; }
+  .queue-sub { font-size: 11px; color: #8a8070; }
+
+  .q-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .q-card { border: 1px solid #e8e5de; border-radius: 10px; padding: 1rem; background: #fff; cursor: pointer; transition: all .15s; }
+  .q-card:hover { border-color: #5daa8a; box-shadow: 0 2px 8px rgba(26,122,94,.08); }
+  .q-card-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: .4rem; }
+  .q-title { font-family: 'Lora', serif; font-size: .95rem; font-weight: 400; }
+  .badge { font-size: 9px; padding: 2px 7px; border-radius: 5px; font-weight: 500; flex-shrink: 0; margin-left: 6px; }
+  .badge-need { background: #fdf0e6; color: #c05c1a; border: 1px solid #e8a070; }
+  .badge-done { background: #e4f2ec; color: #1a7a5e; border: 1px solid #5daa8a; }
+  .q-author { font-size: 11px; color: #8a8070; margin-bottom: .5rem; }
+  .q-excerpt { font-family: 'Lora', serif; font-size: 11px; line-height: 1.7; color: #8a8070; white-space: pre-wrap; }
+  .q-foot { display: flex; align-items: center; justify-content: space-between; margin-top: .7rem; }
+  .q-count { font-size: 10px; color: #8a8070; }
+  .q-btn { font-size: 10px; padding: 4px 10px; border-radius: 6px; background: #1a7a5e; color: #fff; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; font-weight: 500; }
+  .q-btn:hover { background: #155f4a; }
+  .q-btn-done { background: #f2f0eb; color: #8a8070; border: 1px solid #e8e5de; cursor: default; }
+
+  /* review workspace */
+  #workspace { display: none; }
+  .back-btn { font-size: 11px; color: #1a7a5e; background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; margin-bottom: 1rem; padding: 0; }
+  .back-btn:hover { text-decoration: underline; }
+  .rw-title { font-family: 'Lora', serif; font-size: 1.3rem; font-weight: 400; margin-bottom: .2rem; }
+  .rw-poet { font-size: 11px; color: #8a8070; margin-bottom: 1.1rem; }
+  .rw-poem { font-family: 'Lora', serif; font-size: 14px; line-height: 2.1; white-space: pre-wrap; border-left: 2px solid #1a7a5e; padding-left: 1rem; margin-bottom: 1.3rem; }
+
+  /* feedback form */
+  .ff { background: #f2f0eb; border: 1px solid #e8e5de; border-radius: 10px; padding: 1.1rem; }
+  .ff-hd { font-size: 11px; font-weight: 500; margin-bottom: .7rem; }
+  .focus-row { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: .8rem; }
+  .focus { font-size: 10px; padding: 4px 10px; border-radius: 12px; border: 1px solid #e8e5de; background: #fff; color: #8a8070; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all .12s; }
+  .focus.on { background: #e4f2ec; border-color: #5daa8a; color: #1a7a5e; font-weight: 500; }
+  .scores { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: .8rem; }
+  .score-box { background: #fff; border: 1px solid #e8e5de; border-radius: 7px; padding: .6rem; }
+  .score-label { font-size: 10px; color: #8a8070; margin-bottom: .3rem; }
+  .stars { display: flex; gap: 2px; }
+  .star { font-size: 18px; cursor: pointer; color: #e8e5de; background: none; border: none; padding: 0; line-height: 1; transition: color .1s; }
+  .star.on { color: #c8a440; }
+  textarea.ff-text { width: 100%; font-family: 'Lora', serif; font-size: 12px; line-height: 1.6; padding: .7rem; border: 1px solid #e8e5de; border-radius: 7px; background: #fff; color: #1a1814; resize: none; outline: none; margin-bottom: .7rem; }
+  textarea.ff-text:focus { border-color: #5daa8a; }
+  .ff-submit { width: 100%; padding: 8px; border-radius: 8px; background: #1a7a5e; color: #fff; border: none; cursor: pointer; font-size: 12px; font-weight: 500; font-family: 'DM Sans', sans-serif; }
+  .ff-submit:hover { background: #155f4a; }
+
+  /* sidebar submissions */
+  .sub-item { padding: .65rem 0; border-bottom: 1px solid #e8e5de; cursor: pointer; }
+  .sub-item:last-child { border: none; }
+  .sub-title { font-family: 'Lora', serif; font-size: .85rem; margin-bottom: .2rem; }
+  .sub-meta { font-size: 10px; color: #8a8070; display: flex; align-items: center; gap: 5px; }
+  .status-wait { font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #fdf0e6; color: #c05c1a; font-weight: 500; }
+  .status-done { font-size: 9px; padding: 2px 6px; border-radius: 4px; background: #e4f2ec; color: #1a7a5e; font-weight: 500; }
+  .fb-preview { background: #fff; border: 1px solid #e8e5de; border-radius: 7px; padding: .65rem; margin-top: .4rem; display: none; }
+  .fb-reviewer { font-size: 10px; font-weight: 500; margin-bottom: .25rem; }
+  .fb-text { font-size: 11px; color: #8a8070; line-height: 1.5; }
+  .fb-scores { display: flex; gap: 8px; margin-top: .3rem; flex-wrap: wrap; }
+  .fb-score { font-size: 10px; color: #8a8070; }
+  .fb-score b { color: #1a7a5e; }
+  .token-info { margin-top: 1rem; background: #fff; border: 1px solid #e8e5de; border-radius: 8px; padding: .8rem; font-size: 11px; color: #8a8070; line-height: 1.6; }
+
+  /* modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(26,24,20,.45); z-index: 50; align-items: center; justify-content: center; }
+  .modal-bg.on { display: flex; }
+  .modal { background: #faf9f6; border-radius: 12px; padding: 1.8rem; width: 320px; border: 1px solid #e8e5de; }
+  .modal-title { font-family: 'Lora', serif; font-size: 1rem; font-weight: 400; margin-bottom: .4rem; }
+  .modal-body { font-size: 12px; color: #8a8070; line-height: 1.6; margin-bottom: 1.1rem; }
+  .modal-btns { display: flex; gap: 8px; }
+
+  /* toast */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(60px); background: #1a1814; color: #faf9f6; font-size: 12px; padding: 9px 20px; border-radius: 8px; opacity: 0; transition: all .3s; pointer-events: none; z-index: 100; font-family: 'DM Sans', sans-serif; white-space: nowrap; }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">Quill<span>Volta</span></div>
+  <div class="tabs">
+    <button class="tab on" onclick="show('write',this)">✍ Write</button>
+    <button class="tab" onclick="show('review',this)">💬 Peer Review</button>
+  </div>
+  <div class="tokens" id="tokenDisplay">⬡ 3 tokens</div>
+</nav>
+
+<!-- WRITE SCREEN -->
+<div class="screen on" id="write">
+  <div class="write-wrap">
+
+    <!-- Poem list -->
+    <div class="poem-list">
+      <div class="list-top">
+        <span class="list-label">My poems</span>
+        <button class="new-poem" onclick="newPoem()">+ New</button>
+      </div>
+      <div id="poemList"></div>
+    </div>
+
+    <!-- Editor -->
+    <div class="editor">
+      <input id="title" placeholder="Title your poem…" oninput="liveStats()">
+      <div class="byline">Your name &nbsp;·&nbsp; Draft &nbsp;·&nbsp; Today</div>
+      <textarea id="body" rows="18" oninput="liveStats()" placeholder="Begin here.
+
+Every space and line break is preserved exactly as you type.
+Indent with spaces. Break stanzas with a blank line."></textarea>
+      <div class="ed-foot">
+        <div class="ed-stats" id="stats">0 lines · 0 words</div>
+        <div class="ed-btns">
+          <button class="btn btn-ghost" onclick="toast('Draft saved ✓')">Save draft</button>
+          <button class="btn btn-warn" onclick="openModal()">Submit for review</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tools -->
+    <div class="tools">
+      <div>
+        <div class="tool-label">Formatting</div>
+        <div class="fmt-row">
+          <button class="fmt-btn" onclick="insert('    ')">⇥ Indent</button>
+          <button class="fmt-btn" onclick="insert('\n\n')">↵ Stanza</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="tool-label">Prompts</div>
+        <div class="prompt" onclick="addPrompt('Write about a threshold — a doorway you stood in too long.')">
+          <div class="prompt-text">"Write about a threshold — a doorway you stood in too long."</div>
+          <div class="prompt-use">→ Use this</div>
+        </div>
+        <div class="prompt" onclick="addPrompt('Name the sound a city makes when it thinks no one is listening.')">
+          <div class="prompt-text">"Name the sound a city makes when it thinks no one is listening."</div>
+          <div class="prompt-use">→ Use this</div>
+        </div>
+        <div class="prompt" onclick="addPrompt('Write the last stanza again — but this time it rains harder.')">
+          <div class="prompt-text">"Write the last stanza again — but this time it rains harder."</div>
+          <div class="prompt-use">→ Variation</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="tool-label">Stats</div>
+        <div class="stat-row"><span class="stat-k">Lines</span><span class="stat-v" id="sLines">0</span></div>
+        <div class="stat-row"><span class="stat-k">Words</span><span class="stat-v" id="sWords">0</span></div>
+        <div class="stat-row"><span class="stat-k">Stanzas</span><span class="stat-v" id="sStanzas">0</span></div>
+        <div class="stat-row"><span class="stat-k">Read time</span><span class="stat-v" id="sRead">—</span></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- REVIEW SCREEN -->
+<div class="screen" id="review">
+  <div class="review-wrap">
+    <div class="review-main">
+
+      <!-- Queue -->
+      <div id="queue">
+        <div class="queue-hd">
+          <div>
+            <div class="queue-title">Peer Review Queue</div>
+            <div class="queue-sub">Read a poem. Give honest feedback. Earn a token.</div>
+          </div>
+        </div>
+        <div class="q-grid" id="qGrid"></div>
+      </div>
+
+      <!-- Workspace -->
+      <div id="workspace">
+        <button class="back-btn" onclick="backToQueue()">← Back to queue</button>
+        <div class="rw-title" id="rwTitle"></div>
+        <div class="rw-poet" id="rwPoet"></div>
+        <div class="rw-poem" id="rwPoem"></div>
+
+        <div class="ff">
+          <div class="ff-hd">Your feedback</div>
+
+          <div class="tool-label">I'm focusing on</div>
+          <div class="focus-row">
+            <div class="focus on" onclick="this.classList.toggle('on')">Imagery</div>
+            <div class="focus" onclick="this.classList.toggle('on')">Rhythm</div>
+            <div class="focus on" onclick="this.classList.toggle('on')">Voice</div>
+            <div class="focus" onclick="this.classList.toggle('on')">Structure</div>
+            <div class="focus" onclick="this.classList.toggle('on')">Line breaks</div>
+            <div class="focus" onclick="this.classList.toggle('on')">Word choice</div>
+            <div class="focus" onclick="this.classList.toggle('on')">Ending</div>
+          </div>
+
+          <div class="tool-label">Rate the craft</div>
+          <div class="scores">
+            <div class="score-box">
+              <div class="score-label">Imagery</div>
+              <div class="stars" id="s-imagery">
+                <button class="star" onclick="rate('imagery',1)">★</button>
+                <button class="star" onclick="rate('imagery',2)">★</button>
+                <button class="star" onclick="rate('imagery',3)">★</button>
+                <button class="star" onclick="rate('imagery',4)">★</button>
+                <button class="star" onclick="rate('imagery',5)">★</button>
+              </div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Rhythm</div>
+              <div class="stars" id="s-rhythm">
+                <button class="star" onclick="rate('rhythm',1)">★</button>
+                <button class="star" onclick="rate('rhythm',2)">★</button>
+                <button class="star" onclick="rate('rhythm',3)">★</button>
+                <button class="star" onclick="rate('rhythm',4)">★</button>
+                <button class="star" onclick="rate('rhythm',5)">★</button>
+              </div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Voice</div>
+              <div class="stars" id="s-voice">
+                <button class="star" onclick="rate('voice',1)">★</button>
+                <button class="star" onclick="rate('voice',2)">★</button>
+                <button class="star" onclick="rate('voice',3)">★</button>
+                <button class="star" onclick="rate('voice',4)">★</button>
+                <button class="star" onclick="rate('voice',5)">★</button>
+              </div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Ending</div>
+              <div class="stars" id="s-ending">
+                <button class="star" onclick="rate('ending',1)">★</button>
+                <button class="star" onclick="rate('ending',2)">★</button>
+                <button class="star" onclick="rate('ending',3)">★</button>
+                <button class="star" onclick="rate('ending',4)">★</button>
+                <button class="star" onclick="rate('ending',5)">★</button>
+              </div>
+            </div>
+          </div>
+
+          <textarea class="ff-text" id="ffText" rows="5" placeholder="Be specific. Quote the lines you're responding to. What's working, what isn't — and why? The poet is counting on your honesty."></textarea>
+          <button class="ff-submit" onclick="submitFeedback()">Submit feedback — earn a token →</button>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Sidebar -->
+    <div class="review-side">
+      <div class="list-label" style="display:block;margin-bottom:.8rem">My submissions</div>
+
+      <div class="sub-item" onclick="toggleFb(this)">
+        <div class="sub-title">Your first poem</div>
+        <div class="sub-meta"><span class="status-wait">Awaiting review</span> Submitted today</div>
+      </div>
+
+      <div class="sub-item" onclick="toggleFb(this)">
+        <div class="sub-title">Sample — The Empty Chair</div>
+        <div class="sub-meta"><span class="status-done">2 reviews</span> Example</div>
+        <div class="fb-preview" style="display:block">
+          <div class="fb-reviewer">Elena V. · Mentor</div>
+          <div class="fb-text">"The ending is close to something extraordinary. Trust the final image — it earns its quiet."</div>
+          <div class="fb-scores">
+            <div class="fb-score">Imagery <b>4/5</b></div>
+            <div class="fb-score">Voice <b>4/5</b></div>
+            <div class="fb-score">Ending <b>5/5</b></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="token-info">
+        <b style="color:#1a1814">How tokens work</b><br>
+        Review a poem → earn 1 token.<br>
+        Submit for review → spend 1 token.<br>
+        Everyone gives before they receive.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modal" onclick="this.classList.remove('on')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-title">Submit for peer review?</div>
+    <div class="modal-body">Three community members will give structured feedback within 48 hours. This costs 1 token. You have 3 remaining.</div>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="document.getElementById('modal').classList.remove('on')">Not yet</button>
+      <button class="btn btn-main" onclick="confirmSubmit()">Submit →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ──
+let tokens = 3;
+const poems = [
+  { name:'My first poem', status:'draft', body:'' },
+];
+const queue = [
+  { id:1, title:'The Empty Chair', author:'James O.', reviews:1, max:3, body:`My father's chair still holds\nthe shape of his sitting,\na hollow in the cushion\nlike a word half said.\n\nI sit in it sometimes\nwhen no one is watching —\ntrying to find\nwhat he left there.` },
+  { id:2, title:'Cartography', author:'Yuki T.', reviews:0, max:3, body:`I mapped my grief in kilometers —\nhow far from the hospital,\nhow far the sky seemed,\nhow close the ground.\n\nThe map has no legend.\nIt doesn't need one.\nYou've been here too.\nYou know the roads.` },
+  { id:3, title:'Morning Protocol', author:'Sam R.', reviews:3, max:3, body:`Coffee. Window. The argument\nI lost last night\nreassembles itself\nin the steam.\n\nI let it. Then I drink\nthe argument down\nand start again.` },
+  { id:4, title:'What the Water Knows', author:'Priya M.', reviews:1, max:3, body:`The river doesn't remember\nwhere it's been — only\nwhere it's going,\nwhich is everywhere.\n\nI am learning this.\nTo move without\nkeeping score.` },
+];
+
+// ── RENDER poem list ──
+function renderList() {
+  const el = document.getElementById('poemList');
+  el.innerHTML = poems.map((p,i) => `
+    <div class="poem-item ${i===0?'on':''}" onclick="loadPoem(${i},this)">
+      <div class="pi-name">${p.name||'Untitled'}</div>
+      <div class="pi-meta">
+        <div class="dot dot-${p.status==='draft'?'draft':p.status==='review'?'review':'done'}"></div>
+        ${p.status==='draft'?'Draft':p.status==='review'?'In review':'Published'}
+      </div>
+    </div>
+  `).join('');
+}
+
+function loadPoem(i, el) {
+  document.querySelectorAll('.poem-item').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('title').value = poems[i].name || '';
+  document.getElementById('body').value = poems[i].body || '';
+  liveStats();
+}
+
+function newPoem() {
+  poems.unshift({ name:'', status:'draft', body:'' });
+  renderList();
+  document.getElementById('title').value = '';
+  document.getElementById('body').value = '';
+  document.getElementById('title').focus();
+  liveStats();
+}
+
+// ── RENDER review queue ──
+function renderQueue() {
+  document.getElementById('qGrid').innerHTML = queue.map(q => {
+    const done = q.reviews >= q.max;
+    return `
+      <div class="q-card" onclick="${done?'':'openReview('+q.id+')'}">
+        <div class="q-card-top">
+          <div class="q-title">${q.title}</div>
+          <span class="badge ${done?'badge-done':'badge-need'}">${done?'Complete':'Needs review'}</span>
+        </div>
+        <div class="q-author">${q.author}</div>
+        <div class="q-excerpt">${q.body.split('\n').slice(0,4).join('\n')}</div>
+        <div class="q-foot">
+          <span class="q-count">${q.reviews}/${q.max} reviews</span>
+          ${done
+            ? '<span class="q-btn q-btn-done">Done</span>'
+            : `<button class="q-btn" onclick="event.stopPropagation();openReview(${q.id})">Review →</button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openReview(id) {
+  const p = queue.find(q=>q.id===id);
+  document.getElementById('queue').style.display='none';
+  document.getElementById('workspace').style.display='block';
+  document.getElementById('rwTitle').textContent = p.title;
+  document.getElementById('rwPoet').textContent = 'by ' + p.author;
+  document.getElementById('rwPoem').textContent = p.body;
+  document.getElementById('ffText').value = '';
+  document.querySelectorAll('.star').forEach(s=>s.classList.remove('on'));
+}
+
+function backToQueue() {
+  document.getElementById('workspace').style.display='none';
+  document.getElementById('queue').style.display='block';
+}
+
+function submitFeedback() {
+  const text = document.getElementById('ffText').value.trim();
+  if(text.length < 30) { toast('Please write a bit more — the poet needs specifics'); return; }
+  tokens++;
+  document.getElementById('tokenDisplay').textContent = '⬡ ' + tokens + ' token' + (tokens!==1?'s':'');
+  backToQueue();
+  toast('Feedback submitted — token earned ⬡');
+}
+
+// ── STARS ──
+function rate(cat, val) {
+  document.querySelectorAll(`#s-${cat} .star`).forEach((s,i)=>{
+    s.classList.toggle('on', i<val);
+  });
+}
+
+// ── STATS ──
+function liveStats() {
+  const text = document.getElementById('body').value;
+  const lines = text.split('\n').filter(l=>l.trim()).length;
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+  const stanzas = Math.max(1, text.split(/\n\s*\n/).filter(s=>s.trim()).length);
+  const secs = Math.max(15, Math.round(words * 0.7));
+  document.getElementById('stats').textContent = lines+' lines · '+words+' words';
+  document.getElementById('sLines').textContent = lines;
+  document.getElementById('sWords').textContent = words;
+  document.getElementById('sStanzas').textContent = stanzas;
+  document.getElementById('sRead').textContent = secs < 60 ? '~'+secs+' sec' : '~'+Math.round(secs/60)+' min';
+  const t = document.getElementById('title').value;
+  if(poems[0]) poems[0].name = t || 'Untitled';
+  renderList();
+}
+
+// ── FORMATTING ──
+function insert(text) {
+  const ta = document.getElementById('body');
+  const p = ta.selectionStart;
+  ta.value = ta.value.slice(0,p) + text + ta.value.slice(p);
+  ta.selectionStart = ta.selectionEnd = p + text.length;
+  ta.focus();
+  liveStats();
+}
+
+function addPrompt(text) {
+  const ta = document.getElementById('body');
+  ta.value += (ta.value ? '\n\n' : '') + text + '\n';
+  ta.focus();
+  liveStats();
+}
+
+// ── NAV ──
+function show(name, btn) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById(name).classList.add('on');
+  btn.classList.add('on');
+  if(name==='review') renderQueue();
+}
+
+// ── MODAL ──
+function openModal() { document.getElementById('modal').classList.add('on'); }
+function confirmSubmit() {
+  document.getElementById('modal').classList.remove('on');
+  if(tokens < 1) { toast('You need a token — review a poem first'); return; }
+  tokens--;
+  document.getElementById('tokenDisplay').textContent = '⬡ ' + tokens + ' token' + (tokens!==1?'s':'');
+  poems[0].status = 'review';
+  renderList();
+  toast('Submitted! Go review a poem to earn your next token.');
+}
+
+// ── SIDEBAR feedback toggle ──
+function toggleFb(el) {
+  const fb = el.querySelector('.fb-preview');
+  if(fb) fb.style.display = fb.style.display==='block' ? 'none' : 'block';
+}
+
+// ── TOAST ──
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'), 2800);
+}
+
+// ── INIT ──
+renderList();
+</script>
+</body>
+</html>
